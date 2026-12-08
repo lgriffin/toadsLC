@@ -1108,7 +1108,7 @@ page("mule", {
       Main.refresh()
     end, "Set mule", "The player who gets the chosen qualities. Type their name."), 90)
     p.target = sized(button(p, "Use my target", 110, function()
-      local name = UnitName("target")
+      local name = ns.Client.targetPlayer()
       if name then ns.Mule.set(name) end
       Main.refresh()
     end), 110)

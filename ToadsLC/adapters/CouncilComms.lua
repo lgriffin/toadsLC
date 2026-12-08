@@ -95,12 +95,20 @@ frame:SetScript("OnUpdate", function(_, dt)
       waitUntil, budget = GetTime() + Comms.RETRY_SECONDS, 0
       return
     end
+    if type(r) == "number" and r ~= 0 and not Comms.refusedOnce then
+      -- e.g. a trial account on WoW Forever, which may not send addon messages at all
+      Comms.refusedOnce = true
+      if ns.Chat then ns.Chat.debug("the client refused an addon message (result " .. r .. ")") end
+    end
     table.remove(queue, 1)
     budget = budget - 1
   end
 end)
 
 frame:SetScript("OnEvent", function(_, _, prefix, text, _, sender)
+  -- anything the client hides (WoW Forever secrets) is never ours to read
+  local C = ns.Client
+  if C.secret(prefix) or C.secret(text) or C.secret(sender) then return end
   if prefix ~= PREFIX then return end
   sender = ns.Roster.normalize(sender)
   if ns.Priority.nameKey(sender) == ns.Priority.nameKey(ns.Roster.me()) then return end -- own echo

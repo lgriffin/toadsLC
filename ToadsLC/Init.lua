@@ -348,12 +348,12 @@ function App.export(all)
   local since = not all and App.raidStart() or nil
   local records = Store.records(all, since)
   local pdb = Store.priorities()
-  local realm = (GetRealmName() or ""):gsub("%s", "")
+  local realm = ns.Client.realm()
   local raidName = App.raidName()
   local doc = {
     format = Codec.SESSION_FORMAT, version = Codec.VERSION,
     exportedAt = Codec.isoTime(App.now()),
-    exportedBy = Roster.me() .. "-" .. realm,
+    exportedBy = realm and (Roster.me() .. "-" .. realm) or Roster.me(),
     addonVersion = App.VERSION,
     priorityVersion = pdb and pdb.version or Codec.null,
     sessions = Codec.array(records),
@@ -676,11 +676,11 @@ frame:SetScript("OnEvent", function(_, event, ...)
     wasGrouped = grouped
   elseif event == "ENCOUNTER_END" then
     local _, encounterName, _, _, success = ...
-    if success == 1 then lastBoss = encounterName or "" end
+    if success == 1 then lastBoss = ns.Client.readable(encounterName) or "" end
   elseif event == "PLAYER_REGEN_ENABLED" then
     if candidateAfterCombat then candidateAfterCombat = false; Frames.showCandidate() end
   elseif event == "BOSS_KILL" then
     local _, encounterName = ...
-    lastBoss = encounterName or lastBoss
+    lastBoss = ns.Client.readable(encounterName) or lastBoss
   end
 end)

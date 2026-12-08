@@ -102,4 +102,38 @@ describe("on the WoW Forever client", function()
     leader.tooltipPostCalls[1].fn(tt, { id = 28830 })
     assert.are.equal(8, #tt.lines)
   end)
+  it("records a boss's drops when the client hides creature GUIDs and names", function()
+    local SECRET = { secret = true }
+    leader.env.GetLootSourceInfo = function() return SECRET, 1 end
+    leader.env.UnitGUID = function() return SECRET end
+    leader.env.UnitName = function() return SECRET end
+    leader:fire("ENCOUNTER_END", 649, "Gruul the Dragonkiller", 14, 25, 1)
+    local corpse = { { 28830, "Dragonspine Trophy", 4, "ignored" } }
+    assert.has_no.errors(function() leader:loot(corpse) end)
+    local entries = leader.ns.Loot.list.entries
+    assert.are.equal(1, #entries)
+    assert.are.equal("Gruul the Dragonkiller", entries[1].boss)
+    leader:loot(corpse) -- opened again: nothing new
+    assert.are.equal(1, #entries)
+  end)
+
+  it("leaves the realm off when the client won't name it", function()
+    leader.env.GetRealmName = function() return "" end
+    assert.is_nil(leader.ns.Client.realm())
+    assert.has_no.errors(function() leader.ns.App.export(true) end)
+  end)
+
+  it("won't take an NPC or a hidden name as the mule", function()
+    leader.env.UnitIsPlayer = function() return false end
+    leader:slash("mule target")
+    assert.is_nil((leader.ns.Mule.get()))
+    leader.env.UnitIsPlayer = function() return true end
+    leader.env.UnitName = function(u) if u == "target" then return { secret = true } end return "Poohtank" end
+    assert.has_no.errors(function() leader:slash("mule target") end)
+    assert.is_nil((leader.ns.Mule.get()))
+  end)
+
+  it("drops addon messages whose sender the client hides", function()
+    assert.has_no.errors(function() leader:fire("CHAT_MSG_ADDON", "ToadsLC", "x", "RAID", { secret = true }) end)
+  end)
 end)
