@@ -102,4 +102,58 @@ describe("on the WoW Forever client", function()
     leader.tooltipPostCalls[1].fn(tt, { id = 28830 })
     assert.are.equal(8, #tt.lines)
   end)
+  it("records a boss's drops when the client hides creature GUIDs and names", function()
+    local SECRET = { secret = true }
+    leader.env.GetLootSourceInfo = function() return SECRET, 1 end
+    leader.env.UnitGUID = function() return SECRET end
+    leader.env.UnitName = function() return SECRET end
+    leader:fire("ENCOUNTER_END", 649, "Gruul the Dragonkiller", 14, 25, 1)
+    local corpse = { { 28830, "Dragonspine Trophy", 4, "ignored" } }
+    assert.has_no.errors(function() leader:loot(corpse) end)
+    local entries = leader.ns.Loot.list.entries
+    assert.are.equal(1, #entries)
+    assert.are.equal("Gruul the Dragonkiller", entries[1].boss)
+    leader:loot(corpse) -- opened again: nothing new
+    assert.are.equal(1, #entries)
+    leader:fire("ENCOUNTER_END", 650, "High King Maulgar", 14, 25, 1)
+    leader:fire("ENCOUNTER_END", 649, "Gruul the Dragonkiller", 14, 25, 1)
+    leader:loot(corpse) -- the same item from a later kill is a new drop
+    assert.are.equal(2, #entries)
+  end)
+
+  it("leaves the realm off when the client won't name it", function()
+    leader.env.GetRealmName = function() return "" end
+    assert.is_nil(leader.ns.Client.realm())
+    assert.has_no.errors(function() leader.ns.App.export(true) end)
+  end)
+
+  it("won't take an NPC or a hidden name as the mule", function()
+    leader.env.UnitIsPlayer = function() return false end
+    leader:slash("mule target")
+    assert.is_nil((leader.ns.Mule.get()))
+    leader.env.UnitIsPlayer = function() return true end
+    leader.env.UnitName = function(u) if u == "target" then return { secret = true } end return "Poohtank" end
+    assert.has_no.errors(function() leader:slash("mule target") end)
+    assert.is_nil((leader.ns.Mule.get()))
+  end)
+
+  it("drops addon messages whose prefix, text or sender the client hides", function()
+    local got = 0
+    leader.ns.Comms.onMessage = function() got = got + 1 end
+    local SECRET = { secret = true }
+    assert.has_no.errors(function()
+      leader:fire("CHAT_MSG_ADDON", SECRET, "x", "RAID", "Hadur")
+      leader:fire("CHAT_MSG_ADDON", "ToadsLC", SECRET, "RAID", "Hadur")
+      leader:fire("CHAT_MSG_ADDON", "ToadsLC", "x", "RAID", SECRET)
+    end)
+    assert.are.equal(0, got)
+  end)
+
+  it("says under /tlc debug when the client refuses addon messages", function()
+    leader.addonRefusal = 9 -- GeneralError, as for a trial account
+    leader:slash("session " .. DST .. " 30")
+    leader:flushComms()
+    leader:slash("debug")
+    assert.matches("Addon messages refused by the client: %d+ %(last result 9", leader:printedText())
+  end)
 end)

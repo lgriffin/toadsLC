@@ -5,7 +5,9 @@
 -- and friends live only under C_Item, SendChatMessage under C_ChatInfo, talents are a trait
 -- tree (C_Traits) instead of GetTalentTabInfo, and during a boss fight the client is in chat
 -- messaging lockdown: addon messages and chat sends are refused and CHAT_MSG_SYSTEM text
--- arrives as a secret value that can't be read.
+-- arrives as a secret value that can't be read. In an instance, creature names and GUIDs
+-- (a boss on the target, a corpse's loot source) can be secret too, and the realm APIs
+-- (GetRealmName) answer an empty string.
 local _, ns = ...
 
 local Client = {}
@@ -58,6 +60,32 @@ end
 -- matching it is an error, so callers drop it
 function Client.secret(v)
   return issecretvalue ~= nil and issecretvalue(v) and true or false
+end
+
+-- readable(v) -> v, or nil when the client hides it (a secret value): concatenating,
+-- comparing or matching a secret is a Lua error, so anything read from a unit or the loot
+-- window goes through here before the addon keeps it
+function Client.readable(v)
+  if Client.secret(v) then return nil end
+  return v
+end
+
+-- realm() -> this character's realm with spaces taken out, or nil when the client won't say
+-- (WoW Forever answers "" so addons can't compare layers)
+function Client.realm()
+  local r = Client.readable(GetRealmName and GetRealmName())
+  r = type(r) == "string" and r:gsub("%s", "") or ""
+  if r == "" then return nil end
+  return r
+end
+
+-- targetPlayer() -> the name of the player on the target, or nil for no target, an NPC or a
+-- name the client hides
+function Client.targetPlayer()
+  if UnitIsPlayer and not UnitIsPlayer("target") then return nil end
+  local name = Client.readable(UnitName("target"))
+  if type(name) ~= "string" or name == "" then return nil end
+  return name
 end
 
 -- chatLocked(): addon messages and chat sends are refused right now (WoW Forever, mid-fight)

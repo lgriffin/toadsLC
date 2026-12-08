@@ -77,6 +77,7 @@ local function locked(r)
   return r == ((E and E.AddOnMessageLockdown) or 11)
 end
 Comms.locked = locked
+Comms.refused, Comms.lastRefusal = 0, nil
 
 frame:SetScript("OnUpdate", function(_, dt)
   if #queue == 0 then budget = 0; return end
@@ -95,12 +96,21 @@ frame:SetScript("OnUpdate", function(_, dt)
       waitUntil, budget = GetTime() + Comms.RETRY_SECONDS, 0
       return
     end
+    if type(r) == "number" and r ~= 0 then
+      -- e.g. a trial account on WoW Forever, which may not send addon messages at all;
+      -- /tlc debug shows the count and the last result code
+      Comms.refused, Comms.lastRefusal = Comms.refused + 1, r
+      if Comms.refused == 1 and ns.Chat then ns.Chat.debug("the client refused an addon message (result " .. r .. ")") end
+    end
     table.remove(queue, 1)
     budget = budget - 1
   end
 end)
 
 frame:SetScript("OnEvent", function(_, _, prefix, text, _, sender)
+  -- anything the client hides (WoW Forever secrets) is never ours to read
+  local C = ns.Client
+  if C.secret(prefix) or C.secret(text) or C.secret(sender) then return end
   if prefix ~= PREFIX then return end
   sender = ns.Roster.normalize(sender)
   if ns.Priority.nameKey(sender) == ns.Priority.nameKey(ns.Roster.me()) then return end -- own echo

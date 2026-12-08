@@ -87,16 +87,26 @@ function Loot.recording()
   return ns.Store.settings().lootAuto ~= false and (IsInRaid() or party()) and ns.Roster.canLead()
 end
 
+-- sourceOf(slot): the corpse a slot came from, so a corpse opened twice adds nothing new.
+-- WoW Forever may hide creature GUIDs and names in an instance (secret values): then the
+-- corpse falls back to the target's, and failing that to the last boss kill (numbered, so
+-- the same item from two bosses is two drops). With neither, two unnamed corpses dropping
+-- the same item count once: the second can be added with /tlc loot add.
 local function sourceOf(slot)
-  local guid = GetLootSourceInfo and GetLootSourceInfo(slot)
-  if guid then return guid end
-  return "target:" .. (UnitGUID("target") or UnitName("target") or "?")
+  local readable = ns.Client.readable
+  local guid = GetLootSourceInfo and readable(GetLootSourceInfo(slot))
+  if type(guid) == "string" and guid ~= "" then return guid end
+  local target = readable(UnitGUID("target")) or readable(UnitName("target"))
+  if type(target) == "string" and target ~= "" then return "target:" .. target end
+  return "boss:" .. ns.App.kills() .. ":" .. (ns.App.boss() or "?")
 end
 
 local function bossOf(source)
-  if UnitGUID("target") == source or source == "target:" .. tostring(UnitGUID("target")) then
-    local name = UnitName("target")
-    if name then return name end
+  local readable = ns.Client.readable
+  local guid = readable(UnitGUID("target"))
+  if guid and (guid == source or source == "target:" .. tostring(guid)) then
+    local name = readable(UnitName("target"))
+    if type(name) == "string" and name ~= "" then return name end
   end
   return ns.App.boss()
 end
