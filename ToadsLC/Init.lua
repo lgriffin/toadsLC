@@ -19,6 +19,9 @@ function App.now() return GetServerTime and GetServerTime() or time() end
 
 -- boss(): the last boss killed (ENCOUNTER_END), for loot recorded off a corpse
 function App.boss() return lastBoss end
+-- kills: boss kills this session, so two corpses named only by their boss never share a key
+local kills = 0
+function App.kills() return kills end
 
 local wasGrouped = false
 local loginTime = 0
@@ -399,6 +402,10 @@ function App.debug(itemText)
   Chat.print(string.format("Client %s (%s), interface %s, project %s (%s); ToadsLC %s", tostring(version), tostring(build),
     tostring(interface), tostring(WOW_PROJECT_ID), ns.Client.name(), App.VERSION))
   local T = ns.Tooltip
+  if ns.Comms.refused > 0 then
+    Chat.print(string.format("Addon messages refused by the client: %d (last result %s; trial accounts can't send them)",
+      ns.Comms.refused, tostring(ns.Comms.lastRefusal)))
+  end
   if App.hiddenRolls > 0 then
     Chat.print(string.format("System chat hidden by the client: %d lines (any /roll in them was not counted)", App.hiddenRolls))
   end
@@ -676,7 +683,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     wasGrouped = grouped
   elseif event == "ENCOUNTER_END" then
     local _, encounterName, _, _, success = ...
-    if success == 1 then lastBoss = ns.Client.readable(encounterName) or "" end
+    if success == 1 then lastBoss = ns.Client.readable(encounterName) or ""; kills = kills + 1 end
   elseif event == "PLAYER_REGEN_ENABLED" then
     if candidateAfterCombat then candidateAfterCombat = false; Frames.showCandidate() end
   elseif event == "BOSS_KILL" then

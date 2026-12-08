@@ -90,9 +90,9 @@ local function candidate(slot, name)
   local full, short = name:lower(), key(name)
   local found, matches = nil, 0
   local realm = name:match("%-(.+)$")
-  -- WoW Forever won't name our realm: a bare candidate is taken then, still only when unique
+  -- WoW Forever won't name our realm: then a mule named with a realm only matches in full
   local mine = ns.Client.realm()
-  local home = not realm or not mine or realm:gsub("%s", ""):lower() == mine:lower()
+  local home = not realm or (mine ~= nil and realm:gsub("%s", ""):lower() == mine:lower())
   for i = 1, Mule.MAX_CANDIDATES do
     local who = GetMasterLootCandidate(slot, i)
     if who then
@@ -211,7 +211,7 @@ function Mule.command(rest)
   else
     local name = sub
     if lower == "target" then name = ns.Client.targetPlayer() elseif lower == "me" then name = UnitName("player") end
-    if not name then ns.Chat.print("Target the player to mule to first, or /tlc mule <name>."); return end
+    if not name then ns.Chat.print("Target a player to mule to first, or /tlc mule <name>."); return end
     Mule.set(name)
     Mule.status()
   end

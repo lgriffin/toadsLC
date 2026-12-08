@@ -1109,7 +1109,7 @@ page("mule", {
     end, "Set mule", "The player who gets the chosen qualities. Type their name."), 90)
     p.target = sized(button(p, "Use my target", 110, function()
       local name = ns.Client.targetPlayer()
-      if name then ns.Mule.set(name) end
+      if name then ns.Mule.set(name) else ns.Chat.print("Target a player to make them the mule.") end
       Main.refresh()
     end), 110)
     p.clear = sized(button(p, "No mule", 80, function() ns.Mule.set(nil); Main.refresh() end), 80)

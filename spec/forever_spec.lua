@@ -115,6 +115,10 @@ describe("on the WoW Forever client", function()
     assert.are.equal("Gruul the Dragonkiller", entries[1].boss)
     leader:loot(corpse) -- opened again: nothing new
     assert.are.equal(1, #entries)
+    leader:fire("ENCOUNTER_END", 650, "High King Maulgar", 14, 25, 1)
+    leader:fire("ENCOUNTER_END", 649, "Gruul the Dragonkiller", 14, 25, 1)
+    leader:loot(corpse) -- the same item from a later kill is a new drop
+    assert.are.equal(2, #entries)
   end)
 
   it("leaves the realm off when the client won't name it", function()
@@ -133,7 +137,23 @@ describe("on the WoW Forever client", function()
     assert.is_nil((leader.ns.Mule.get()))
   end)
 
-  it("drops addon messages whose sender the client hides", function()
-    assert.has_no.errors(function() leader:fire("CHAT_MSG_ADDON", "ToadsLC", "x", "RAID", { secret = true }) end)
+  it("drops addon messages whose prefix, text or sender the client hides", function()
+    local got = 0
+    leader.ns.Comms.onMessage = function() got = got + 1 end
+    local SECRET = { secret = true }
+    assert.has_no.errors(function()
+      leader:fire("CHAT_MSG_ADDON", SECRET, "x", "RAID", "Hadur")
+      leader:fire("CHAT_MSG_ADDON", "ToadsLC", SECRET, "RAID", "Hadur")
+      leader:fire("CHAT_MSG_ADDON", "ToadsLC", "x", "RAID", SECRET)
+    end)
+    assert.are.equal(0, got)
+  end)
+
+  it("says under /tlc debug when the client refuses addon messages", function()
+    leader.addonRefusal = 9 -- GeneralError, as for a trial account
+    leader:slash("session " .. DST .. " 30")
+    leader:flushComms()
+    leader:slash("debug")
+    assert.matches("Addon messages refused by the client: %d+ %(last result 9", leader:printedText())
   end)
 end)

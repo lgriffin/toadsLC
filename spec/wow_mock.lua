@@ -63,6 +63,7 @@ local function forever(C, G, member)
   local sendAddon = G.C_ChatInfo.SendAddonMessage
   G.C_ChatInfo.SendAddonMessage = function(...)
     if C.lockdown then return 11 end
+    if C.addonRefusal then return C.addonRefusal end -- e.g. 9 (GeneralError) for a trial account
     sendAddon(...)
     return 0
   end

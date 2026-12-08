@@ -89,14 +89,16 @@ end
 
 -- sourceOf(slot): the corpse a slot came from, so a corpse opened twice adds nothing new.
 -- WoW Forever may hide creature GUIDs and names in an instance (secret values): then the
--- corpse falls back to the target's, and failing that to the last boss killed.
+-- corpse falls back to the target's, and failing that to the last boss kill (numbered, so
+-- the same item from two bosses is two drops). With neither, two unnamed corpses dropping
+-- the same item count once: the second can be added with /tlc loot add.
 local function sourceOf(slot)
   local readable = ns.Client.readable
   local guid = GetLootSourceInfo and readable(GetLootSourceInfo(slot))
   if type(guid) == "string" and guid ~= "" then return guid end
   local target = readable(UnitGUID("target")) or readable(UnitName("target"))
   if type(target) == "string" and target ~= "" then return "target:" .. target end
-  return "boss:" .. (ns.App.boss() or "?")
+  return "boss:" .. ns.App.kills() .. ":" .. (ns.App.boss() or "?")
 end
 
 local function bossOf(source)

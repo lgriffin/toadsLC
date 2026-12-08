@@ -144,6 +144,17 @@ describe("the loot mule", function()
     assert.are.same({ [2] = "Gally", [3] = "Gally" }, W.given)
   end)
 
+  it("matches a realm-named mule only in full when the client won't name our realm", function()
+    _G.GetRealmName = function() return "" end
+    W.slash("mule Gally-Firemaw")
+    W.candidates = { "Poohtank", "Gally" } -- can't tell which realm this Gally is from
+    W.loot(CORPSE)
+    assert.are.same({}, W.given)
+    W.slash("mule Gally") -- a bare mule still matches a bare candidate
+    W.loot(CORPSE)
+    assert.are.same({ [2] = "Gally", [3] = "Gally" }, W.given)
+  end)
+
   it("doesn't take a bare name for a player from another realm", function()
     W.slash("mule Gally")
     W.candidates = { "Poohtank", "Gally-Firemaw" }
